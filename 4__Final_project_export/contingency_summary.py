@@ -3,7 +3,7 @@ import argparse, csv, itertools, math, re, sys
 from pathlib import Path
 
 PAT = re.compile(r'(2028|2032)_(spring|summer)_C(\d+)_BAT([01])_MIT([01])(?:_S(\d+))?(?:\.m_powermodels_audit\.csv|\.csv)$', re.I)
-CASE_PAT = re.compile(r'(2028|2032)_(spring|summer)_C(\d+)_MIT([01])(?:_S(\d+))?\.m$', re.I)
+CASE_PAT = re.compile(r'(2028|2032)_(spring|summer)_C(\d+)(?:_BAT([01]))?_MIT([01])(?:_S(\d+))?\.m$', re.I)
 KEY = ['year','season','contingency','battery','mitigation','stage']
 META = ['outage_element_ids','outage_comparison_status','convergence_status','islanding_status','disconnected_MW','redispatch_actions','pv_voltage_actions','transformer_tap_actions','num_redispatch_actions','num_pv_voltage_actions','num_transformer_tap_actions','matpower_file']
 RESULT = ['min_voltage_pu','min_voltage_bus','max_voltage_pu','max_voltage_bus','max_branch_loading_pct','max_loading_branch','violation_count','limit_violations','previous_violation_new_values']
@@ -275,8 +275,8 @@ def main():
     for path in sorted(a.folder.iterdir()):
         m = CASE_PAT.fullmatch(path.name)
         if m:
-            y,s,c,mit,stage = m.groups()
-            battery = None
+            y,s,c,b,mit,stage = m.groups()
+            battery = int(b) if b is not None else None
             target = cases
         else:
             m = PAT.fullmatch(path.name)
@@ -289,6 +289,11 @@ def main():
         if key in target: raise ValueError(f'Duplicate file key: {path}')
         target[key] = path
         stages[key[2]].add(key[-1])
+    def select_case(y,s,c,b,mit,stage):
+        specific = (y,s,c,b,mit,stage)
+        shared = (y,s,c,None,mit,stage)
+        return specific if specific in cases else shared
+
     count = missing = errors = 0
     with a.output.open('w',newline='',encoding='utf-8') as f:
         w = csv.DictWriter(f,fieldnames=FIELDS)
@@ -302,7 +307,7 @@ def main():
                     if key in files:
                         row['source_file']=files[key].name
                         try:
-                            audit_case = cases.get((y,s,c,None,mit,stage))
+                            audit_case = cases.get(select_case(y,s,c,b,mit,stage))
                             model = None
                             if audit_case:
                                 try:
@@ -329,12 +334,12 @@ def main():
                             row['audit_status']='Read error: '+str(e)
                             errors += 1
                     else: missing += 1
-                    case_key = (y,s,c,None,mit,stage)
+                    case_key = select_case(y,s,c,b,mit,stage)
                     if case_key in cases:
                         row['matpower_file'] = cases[case_key].name
                     base = (y,s,c,b,0,stage)
-                    case_base = (y,s,c,None,0,stage)
-                    intact_key = (y,s,0,None,0,None)
+                    case_base = select_case(y,s,c,b,0,stage)
+                    intact_key = select_case(y,s,0,b,0,None)
                     if c and case_base in cases and intact_key in cases and (case_key in cases or key in files):
                         try:
                             row['outage_element_ids'] = outages(read_case(cases[intact_key]),read_case(cases[case_base]))
