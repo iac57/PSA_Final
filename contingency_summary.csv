@@ -1,4 +1,5 @@
 contingency_summary
+contingency_summary,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 year,season,contingency,battery,mitigation,stage,project_configuration,run_classification,audit_status,source_file,outage_element_ids,outage_comparison_status,convergence_status,islanding_status,disconnected_MW,redispatch_actions,pv_voltage_actions,transformer_tap_actions,num_redispatch_actions,num_pv_voltage_actions,num_transformer_tap_actions,matpower_file,min_voltage_pu,min_voltage_bus,max_voltage_pu,max_voltage_bus,max_branch_loading_pct,max_loading_branch,violation_count,limit_violations,previous_violation_new_values
 2028,spring,0,0,0,,Without battery,Pre-project,Available,2028_SPRING_C00_BAT0_MIT0.csv,,Intact,Converged,No,0,,,,,,,2028_SPRING_C00_MIT0.m,0.96894,11,1.006,23,64.58,56; 57; 58; 59,0,None,
 2028,spring,0,0,1,,Without battery,"Pre-project, mitigated",Missing,,,,,,,,,,,,,2028_SPRING_C00_MIT1.m,,,,,,,,,
